@@ -7,6 +7,16 @@ Help wanted! We'd love your contributions to backo. Please review the following 
 - [I have a feature request...](#features)
 - [I have a contribution to share...](#process)
 
+## Disclaimer
+
+We want backo :
+
+* to be and stay [FOSS](https://en.wikipedia.org/wiki/Free_and_open-source_software), event if some binding to non free databases ([mongoDB](https://www.mongodb.com)...)
+* to be under MIT Licence, 
+* to stay with minimum dependency from other packages. A light package.
+* to be made __without vibe coding__ : You can use IA for helping you, but without embedded agent in your IDE. Your prompt must start with "Explain me how ...". **The IA must enhance your knowledge **, not replace you.
+
+
 ## <a id="questions"></a> Have a Question?
 
 Please don't open a GitHub issue for questions about how to use `backo`, as the goal is to use issues for managing bugs and feature requests. Issues that are related to general support will be closed and redirected to our gitter room.
