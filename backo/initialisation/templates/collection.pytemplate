@@ -1,14 +1,15 @@
-"""Books module"""
+"""{{ name }} module"""
+import os
 
 # pylint: disable=unused-argument
 
-from datetime import datetime
 from backo import (
     Int,
     Bool,
     Dict,
     String,
     Float,
+    Datetime,
     Collection,
     Item,
     current_user,
@@ -40,16 +41,16 @@ log = log_system.get_or_create_logger("{{ name }}", LogLevel.INFO)
 # ------------------------------------------------
 # COLLECTION
 # ------------------------------------------------
-# If you want mongo...
+# If you want mongo for example...
 # connector = DBMongoConnector(
 #     mongodb://localhost:27017/{{ app_name }}", "{{ name }}"
 # )
-connector = DBYmlDirConnector( "/tmp/{{ app_name }}/{{ name }}" )
+connector = DBYmlDirConnector(  os.path.join("Database", "{{ app_name }}", "{{ name }}") )
 
 
 def can_create(right_name: str, {{ name }}: Item) -> bool:
     """Check if can create a {{ name }}"""
-    log.debug(f"can create a {{ name }} by {current_user.login} ? ")
+    # log.debug(f"can create a {{ name }} by {current_user.login} ? ")
     # if current_user.has_role([ "ADMIN" ]):
     #     return True
     # return False
@@ -58,13 +59,13 @@ def can_create(right_name: str, {{ name }}: Item) -> bool:
 
 def can_modify(right_name: str, {{ name }}: Item) -> bool:
     """Check if can modify a {{ name }}"""
-    log.debug(f"can modify a {{ name }} by {current_user.login} ? ")
+    # log.debug(f"can modify a {{ name }} by {current_user.login} ? ")
     return True
 
 
 def can_delete(right_name: str, {{ name }}: Item) -> bool:
     """Check if can delete a {{ name }}"""
-    log.debug(f"can delete a {{ name }} by {current_user.login} ? ")
+    # log.debug(f"can delete a {{ name }} by {current_user.login} ? ")
     return True
 
 

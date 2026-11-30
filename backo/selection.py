@@ -1,5 +1,6 @@
 """
 The Collection module
+
 """
 
 import copy
@@ -79,8 +80,10 @@ class Selection(CollectionAddon):
     def __init__(self, selectors: list[str] | None = None, **kwargs):
         """
         :param ``**kwargs``:
-        - *filter=* ``SFilter|Callable`` -- the filter whe want to apply for this selection, or a function wich return a SFilter. See stricto for details
-        - *can_read=* ``bool|Callable`` -- Wo can do the selection.
+            - *filter=* ``SFilter|Callable``
+                the filter whe want to apply for this selection, or a function wich return a SFilter. See stricto for details
+            - *can_read=* ``bool|Callable``
+                Wo can do the selection.
 
         """
         options = Kparse(kwargs, KPARSE_MODEL)

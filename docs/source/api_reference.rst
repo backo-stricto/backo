@@ -53,25 +53,6 @@ Ref & RefsList
    :show-inheritance: 
 
 
-Meta data Handler
------------------
-
-.. automodule:: backo.meta
-   :show-inheritance: 
-
-.. autoclass:: NoneMetaDataHandler
-   :members:
-   :show-inheritance:
-
-.. autoclass:: TimeMetaDataHandler
-   :members:
-   :show-inheritance:
-
-.. autoclass:: TimeUserMetaDataHandler
-   :members:
-   :show-inheritance: 
-
-
 Files
 -----
 
@@ -96,6 +77,25 @@ Files storage
    :show-inheritance: 
 
 .. autoclass:: FileBlobConnector
+   :members:
+   :show-inheritance: 
+
+
+Meta data Handler
+-----------------
+
+.. automodule:: backo.meta
+   :show-inheritance: 
+
+.. autoclass:: NoneMetaDataHandler
+   :members:
+   :show-inheritance:
+
+.. autoclass:: TimeMetaDataHandler
+   :members:
+   :show-inheritance:
+
+.. autoclass:: TimeUserMetaDataHandler
    :members:
    :show-inheritance: 
 

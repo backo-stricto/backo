@@ -17,7 +17,7 @@ sys.path.insert(1, "../../../stricto")
 
 from stricto import Dict, GenericType, Int, List, Float, Bool, String, Datetime
 
-TYPE_AS_STRING = [t.__name__ for t in [Int, List, Float, Bool, String, Datetime]]
+TYPE_AS_STRING = [t.__name__ for t in [Int, Float, Bool, String, Datetime]]
 TYPE_AS_STRING.sort()
 
 
@@ -163,7 +163,7 @@ class Init:
 
         if "Message" in types:
             questionary.print(f'{"\u2500"*40}', style="bold fg:darkred")
-            questionary.print(value, style="italic fg:darkred")
+            questionary.print(value, style="italic fg:cyan")
             questionary.print(f'{"\u2500"*40}', style="bold fg:darkred")
             return
 
@@ -186,7 +186,7 @@ class Init:
             result = True
             while result is True:
                 result = questionary.confirm(
-                    message=f"Do you want to add a new {sub_desc} in {desc}",
+                    message=f"Do you want to add a new {sub_desc} to {desc}",
                     default=True,
                 ).ask()
                 if result is True:
@@ -249,8 +249,7 @@ def backo_init() -> None:  # pylint: disable=too-many-locals, too-many-statement
             "welcome1": Message(
                 default="\
 This is a field (like an attribute).\r\n\
-It must have a name, a type (String, Int, ...)\r\n\
-and if it is required.",
+It must have a name and a type (String, Int, ...).",
                 can_modify=False,
                 views=["!conf"],
             ),
@@ -324,10 +323,10 @@ and if it is required.",
             ),
             "welcome1": Message(
                 default='\
-Ok. A collection must have some fields.\r\n\
-A field is like an attribute.\r\n\
+Ok. A collection must have at least one field.\r\n\
+A field is similar to an attribute.\r\n\
 (for example a "book" must have a "title", a "price"...)\r\n\
-Now you can add some differents kinds of fields (Int, String, ...).\r\n\
+Now you can add different kinds of field (Int, String, ...).\r\n\
 Don\'t add a lot of them. It is just for initialisation,\r\n\
 you will complete them later directly into the code.',
                 can_modify=False,
@@ -375,8 +374,8 @@ It is just for initialisation',
             "welcome1": Message(
                 default="\
 Welcome to backo  \r\n\
-First you must chose a name for your application.\r\n\
-Lets go.",
+First you must choose a name for your application.\r\n\
+Let's go.",
                 can_modify=False,
                 views=["!conf"],
             ),
@@ -388,9 +387,9 @@ Lets go.",
             ),
             "welcome2": Message(
                 default='\
-Now you can create some "collections".\r\n\
-(A collection is like a sql table)\r\n\
-It is better to have at least one collection :).',
+Now you can create some "collections."\r\n\
+(A collection is like an SQL table)\r\n\
+It is reccommanded to have at least one collection :).',
                 can_modify=False,
                 views=["!conf"],
             ),
@@ -512,9 +511,30 @@ It is better to have at least one collection :).',
 
     questionary.print(f'{"\u2500"*40}', style="bold fg:yellow")
     questionary.print(
-        f"Now you can start the backoffice (in {repo_dir}) :", style="fg:darkred"
+        f"Now you can start the backoffice (in {repo_dir}) :", style="italic"
     )
-    questionary.print("[uv run] python main.py")
+    questionary.print("[uv run] python main.py", style="fg:cyan")
+    questionary.print(f'{"\u2500"*40}', style="bold fg:yellow")
+
+    # print some examples with curl
+    collection = db_json_struct["collections"][0]
+    questionary.print("# Some examples with curl :")
+    questionary.print(f'# Select in {collection["name"]}')
+    questionary.print(
+        f'# curl -X GET http://127.0.0.1:5000/{db_json_struct["name"]}/{collection["name"]}'
+    )
+    questionary.print(f'# Create in {collection["name"]}')
+    questionary.print(
+        f'# curl -H "Content-Type: application/json" -X POST http://127.0.0.1:5000/{db_json_struct["name"]}/{collection["name"]} -d \' <data> \''
+    )
+    questionary.print(f'# Delete in {collection["name"]}')
+    questionary.print(
+        f'# curl -X DELETE http://127.0.0.1:5000/{db_json_struct["name"]}/{collection["name"]}/<_id>'
+    )
+    questionary.print(f'# Update in {collection["name"]}')
+    questionary.print(
+        f'# curl -H "Content-Type: application/json" -X PUT http://127.0.0.1:5000/{db_json_struct["name"]}/{collection["name"]}/<_id> -d \' <data> \''
+    )
 
 
 if __name__ == "__main__":

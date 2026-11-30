@@ -1,5 +1,5 @@
 """
-Module backo.
+Module backo
 export all classes
 """
 

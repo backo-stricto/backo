@@ -44,14 +44,15 @@ def log_in():
     password = d["password"]
     #
     # Do what you want to autenticate here
-    #
+    # (here is a fake login (always true))
 
+    
     token = jwt.encode(
         {
             "exp": datetime.now(timezone.utc) + timedelta(hours=1),
             "user": {
-                "_id": '666',
-                "login": 'sysadmin_from_hell',
+                "_id": f'_id_{d["login"]}',
+                "login": d["login"],
                 "roles": [ 'administrator' ],
             },
         },
@@ -115,7 +116,10 @@ def logout():
 # -----------------------------------------
 # Adding routes
 # -----------------------------------------
-my_backoffice.build_routes(flask, "", check_user_token)
+# with authentication
+# my_backoffice.build_routes(flask, "", check_user_token)
+# no auth
+my_backoffice.build_routes(flask, "")
 
 
 if __name__ == "__main__":

@@ -4,7 +4,15 @@
 
 ## Installation
 
+
+`````{tab-set}
+````{tab-item} Linux
 ```bash
+
+mkdir book_catalog
+cd book_catalog
+python3 -m venv .venv
+source .venv/bin/activate
 
 # basic
 pip install backo
@@ -18,6 +26,29 @@ pip install "backo[postgres]"
 # With both
 pip install "backo[mongo, postgres]"
 ```
+````
+````{tab-item} Windows
+
+```powershell
+mkdir book_catalog
+cd book_catalog
+python -m venv venv_dir
+venv_dir\Scripts\activate
+
+# basic
+pip install backo
+
+# With mongo
+pip install "backo[mongo]"
+
+# With postgres
+pip install "backo[postgres]"
+
+# With both
+pip install "backo[mongo, postgres]"
+```
+````
+`````
 
 ## backo_init
 
@@ -35,8 +66,8 @@ Lets go.
 ? Name of the application 
 
 ...
-
 ```
+
 
 ## Step 1 - Backoffice
 
