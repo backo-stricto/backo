@@ -50,9 +50,13 @@ def migrate(o: dict) -> dict:
     return o
 
 
-log.info(f'Start migration for collection="{args.collection}", _ids={_ids}, strategy={s}')
 # To check compatibility
-my_backoffice.migrate( args.collection, _ids=_ids, strategy=s)
+log.info(f'Start check compatibility for collection="{args.collection}", _ids={_ids}, strategy={s}')
+report = my_backoffice.migrate( args.collection, _ids=_ids, strategy=s)
+log.info(f'Check compatibility report : \r\n{report}')
 
-# To do or check migration (the migration function must be filled)
-# my_backoffice.migrate( args.collection, migrate, _ids=_ids, strategy=s)
+# To do a migration (the migration function must be filled)
+# report = my_backoffice.migrate( args.collection, migrate, _ids=_ids, strategy=s)
+# log.info(f'Migration report : \r\n{report}')
+
+print(report)

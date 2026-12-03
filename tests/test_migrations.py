@@ -5,6 +5,7 @@ test for References()
 # pylint: disable=wrong-import-position, no-member, import-error, protected-access, wrong-import-order, duplicate-code
 
 import unittest
+import re
 from backo import Item, Collection
 from backo.db import DBYmlDirConnector
 from backo import Backoffice
@@ -137,7 +138,7 @@ class TestMigrations(unittest.TestCase):
         self.assertEqual(report.no_changes.total, 0)
         self.assertEqual(report.changes.total, 1)
         self.assertEqual(report.changes._ids[0], "User_al0_al0")
-
+        self.assertIsNotNone(re.match(r"^Migration report :", repr(report)))
         # do for real
         report = self.backo.migrate(
             "users", add_age, strategy=MigrationStrategy.EXECUTE

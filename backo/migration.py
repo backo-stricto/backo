@@ -51,7 +51,6 @@ class MigrationReport(Dict):  # pylint: disable=too-many-instance-attributes
             {
                 "db_compliant": Bool(),
                 "alter_db_message": String(),
-                "": Dict({"_ids": List(String(), default=[]), "total": Int(default=0)}),
                 "no_changes": Dict(
                     {"_ids": List(String(), default=[]), "total": Int(default=0)}
                 ),
@@ -65,6 +64,24 @@ class MigrationReport(Dict):  # pylint: disable=too-many-instance-attributes
             },
             **kwargs,
         )
+
+    def __repr__(self):
+        """
+        Display the report in a human readable way.
+
+        :return: a representation of the report
+        :rtype: str
+        """
+        s = "Migration report :\r\n"
+        s += f"DB compliance : {self.db_compliant}\r\n"
+        s += f"alter_db_message : \r\n{self.alter_db_message}\r\n"
+        s += f"{self.no_changes.total} ids not changed ({self.no_changes._ids})\r\n"
+        s += f"{self.changes.total} ids changed ({self.changes._ids})\r\n"
+        s += "List of diffs : [\r\n"
+        for diff in self.changes.diff:
+            s += f"     {repr(diff)}\r\n"
+        s += "]\r\n"
+        return s
 
     def add_check_model(self, db_compliant: bool, alter_db_message: str) -> None:
         """

@@ -24,8 +24,8 @@ from .transaction import OperatorType, Transaction
 log = log_system.get_or_create_logger("backoffice")
 
 KPARSE_MIGRATION_MODEL = {
-    "_id": str,
-    "_ids": list[str],
+    "_id": str | None,
+    "_ids": {"type": list[str] | None, "default": None},
     "dry_run": {"type": bool, "default": True},
     "strategy": {"type": MigrationStrategy, "default": MigrationStrategy.DRY_RUN},
 }
