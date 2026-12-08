@@ -1,4 +1,7 @@
 
+
+[![https://backo.org](https://backo.org/images/backo1.png)](https://backo.org)
+
 # Back Office Low Code (backo)
 
 
@@ -7,9 +10,9 @@
 
 ![pylint](https://img.shields.io/github/actions/workflow/status/backo-stricto/backo/pylint.yml?label=linter) ![test](https://img.shields.io/github/actions/workflow/status/backo-stricto/backo/test.yml?label=test)
 
-Jump to [Quickstart](https://backo.readthedocs.io/en/latest/Quickstart.html) for a basic setup.
+Jump to [backo.org](https://backo.org) for all informations.
 
-
+Jump to [Quickstart](https://backo.org/documentation/quickstart/) for a basic setup.
 
 See [Documentation](https://backo.readthedocs.io/en/latest/) for all details
 
@@ -245,11 +248,15 @@ flowchart LR
 
 ```
 
-## Documentation and examples
+## Documentation
 
 We try to maintain a [full comprehensive documentation](https://backo.readthedocs.io/en/latest)
 
-And some runnable examples [runnable examples](https://github.com/backo-stricto/backo/tree/main/examples)
+## Uses cases and examples
+
+Here is a liste of [use cases](https://backo.org/examples/)
+
+We try to maintain some [runnable examples](https://github.com/backo-stricto/backo/tree/main/examples)
 
 
 
