@@ -18,8 +18,6 @@ from backo import (
     NotFoundError,
     BackoError,
     current_user,
-    log_system,
-    LogLevel,
 )
 from backo import String, Bool
 from .temp_root_dir import TEMP_ROOT_DIR
@@ -468,7 +466,7 @@ class TestReferences(unittest.TestCase):
         """
         Fill Strategy - DELETE_REFERENCED_ITEMS
         """
-        max_item = 10
+        max_item = 30
         backoffice = backoffices_o2m["FD"]
 
         si = backoffice.sites.create({"name": "moon", "address": "far"})
@@ -496,13 +494,9 @@ class TestReferences(unittest.TestCase):
         # -- delete site
         si.reload()
 
-        log = log_system.get_or_create_logger("ref")
-        log_system.add_handler(log_system.set_streamhandler())
-        log.setLevel(LogLevel.DEBUG)
-
         si.delete()
         all_users = backoffice.users.select()
-        print(all_users)
+        self.assertEqual(len(all_users), 0)
 
     def test_references_o2m_FFU(self):
         """

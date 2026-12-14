@@ -418,6 +418,7 @@ def on_before_save(  # pylint: disable=too-many-return-statements
             return
         if ref_or_refslist.remove_ref(root._id.get_value()):
             other.save(**kwargs)
+            looper.clean(root._collection.name, root._id.get_value(), me.path_name())
 
     # Add the new
     if me.get_value():
@@ -426,6 +427,7 @@ def on_before_save(  # pylint: disable=too-many-return-statements
             return
         if ref_or_refslist.add_ref(root._id.get_value()):
             other.save(**kwargs)
+            looper.clean(root._collection.name, root._id.get_value(), me.path_name())
 
 
 def on_delete(
@@ -478,6 +480,7 @@ def on_delete(
         return
     if ref_or_refslist.remove_ref(root._id.get_value()):
         other.save(**kwargs)
+        looper.clean(root._collection.name, root._id.get_value(), me.path_name())
 
 
 def on_created(
@@ -530,3 +533,4 @@ def on_created(
         return
     if ref_or_refslist.add_ref(root._id.get_value()):
         other.save(**kwargs)
+        looper.clean(root._collection.name, root._id.get_value(), me.path_name())
