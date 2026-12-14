@@ -113,7 +113,7 @@ ALL_CONNECTOR_SITES = [
     ("sites", DBPostgresConnector(POSTGRESS, "sites"), True),
 ]
 
-CONNECTOR_USERS = ALL_CONNECTOR_USERS  # [8:9]
+CONNECTOR_USERS = ALL_CONNECTOR_USERS  #[7:8]
 CONNECTOR_SITES = ALL_CONNECTOR_SITES  # [0:1]
 
 NOW = datetime.now().replace(microsecond=0)

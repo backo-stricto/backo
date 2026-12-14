@@ -475,7 +475,7 @@ class DBSqlite3Connector(DBSQLConnector):
             select += "LIMIT ? OFFSET ?"
 
         log.debug(f"{select} {values}")
-        # print(f"{select} {values}")
+        # print(f"{select} {values} {sort_object} {sqlite3_sort}")
         list_of_items = self._cursor.execute(select, values).fetchall()
 
         cursor_desc_copy = copy.deepcopy(self._cursor.description)

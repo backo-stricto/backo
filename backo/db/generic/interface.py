@@ -43,4 +43,5 @@ class SelectResponse:
             "total": self.total,
             "_skip": self.num_of_element_to_skip,
             "_page": self.page_size,
+            "sorted": self.sorted,
         }
