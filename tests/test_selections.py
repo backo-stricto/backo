@@ -79,7 +79,7 @@ class TestSelections(unittest.TestCase):
         return self.read
 
     def test_register_bad_collection(self):
-        """ 
+        """
         test registration error
         """
         m = Collection(

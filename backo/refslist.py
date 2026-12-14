@@ -578,7 +578,7 @@ def on_delete_with_reverse(
             continue
         try:
             other.delete(**kwargs)
-            looper.clean( root._collection.name, root._id.get_value(), me.path_name() )
+            looper.clean(root._collection.name, root._id.get_value(), me.path_name())
         except TemporaryNotFound as e:
             log.warning(
                 f"{me.path_name()} : delete {other._id.get_value()} in collection {me._collection} actually not available ({e})"
@@ -646,7 +646,7 @@ def on_delete_clean_reverse(
             continue
         if ref_or_refslist.remove_ref(root._id.get_value()):
             other.save(**kwargs)
-            looper.clean( root._collection.name, root._id.get_value(), me.path_name() )
+            looper.clean(root._collection.name, root._id.get_value(), me.path_name())
 
 
 def on_modify_clean_reverse(  # pylint: disable=too-many-branches
@@ -710,7 +710,9 @@ def on_modify_clean_reverse(  # pylint: disable=too-many-branches
                 continue
             if ref_or_refslist.remove_ref(root._id.get_value()):
                 other.save(**kwargs)
-                looper.clean( root._collection.name, root._id.get_value(), me.path_name() )
+                looper.clean(
+                    root._collection.name, root._id.get_value(), me.path_name()
+                )
 
     # add
     if _ids_to_add:
@@ -721,4 +723,6 @@ def on_modify_clean_reverse(  # pylint: disable=too-many-branches
                 continue
             if ref_or_refslist.add_ref(root._id.get_value()):
                 other.save(**kwargs)
-                looper.clean( root._collection.name, root._id.get_value(), me.path_name() )
+                looper.clean(
+                    root._collection.name, root._id.get_value(), me.path_name()
+                )

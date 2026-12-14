@@ -20,7 +20,6 @@ from backo import (
     current_user,
     log_system,
     LogLevel,
-
 )
 from backo import String, Bool
 from .temp_root_dir import TEMP_ROOT_DIR
@@ -488,13 +487,12 @@ class TestReferences(unittest.TestCase):
             f'_id "User_bebert_bebert" not found in "{YML_DIR_USER}"',
         )
 
-
         si = backoffice.sites.create({"name": "moon", "address": "far"})
         for i in range(0, max_item):
             u = backoffice.users.create(
                 {"name": f"bebert_{i}", "surname": f"bebert_{i}", "site": si._id}
             )
-        
+
         # -- delete site
         si.reload()
 
@@ -502,11 +500,9 @@ class TestReferences(unittest.TestCase):
         log_system.add_handler(log_system.set_streamhandler())
         log.setLevel(LogLevel.DEBUG)
 
-
         si.delete()
-        all_users=backoffice.users.select()
+        all_users = backoffice.users.select()
         print(all_users)
-
 
     def test_references_o2m_FFU(self):
         """
