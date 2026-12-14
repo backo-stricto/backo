@@ -123,7 +123,7 @@ def check_if_female(value, o):
 
 cat=Dict({
     "name" : String(),
-    "gender" : String( default = 'Male', in=[ 'Male', 'Female' ]),
+    "gender" : String( default = 'Male', enum=[ 'Male', 'Female' ]),
     "female_infos" : Dict(
         {
         "number_of_litter" : Int(default=0, required=True)

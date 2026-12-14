@@ -237,7 +237,7 @@ country_item = Item({
         "flags": Dict({"png": String(), "svg": String(), "alt": String()}),
         # fields you want to add
         "specialities" : List( String() ),
-        "drive" : String( enum=[ "left", "right" ] )
+        "drive" : String( enum=[ "left", "right" ], default="right" )
     },
 
 })
