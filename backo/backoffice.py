@@ -84,6 +84,12 @@ class Backoffice:  # pylint: disable=too-many-instance-attributes
                 coll.name,
             )
 
+        # Check if the collection name doesn't collide a method name
+        if coll.name in Backoffice.__dict__:
+            raise SSyntaxError(
+                'Collection "{0}" is forbidden (already used as method)', coll.name
+            )
+
         self.collections[coll.name] = coll
         coll.backoffice = self
         setattr(self, coll.name, coll)

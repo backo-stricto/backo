@@ -9,7 +9,16 @@ from backo import Item, Collection
 from backo.db import DBYmlDirConnector
 from backo import Backoffice
 from backo import current_user, Selection
-from backo import String, Bool, SFilter, Operator, Sort, SortItem, SRightError
+from backo import (
+    String,
+    Bool,
+    SFilter,
+    Operator,
+    Sort,
+    SortItem,
+    SRightError,
+    SSyntaxError,
+)
 
 ### --- For development ---
 # import logging
@@ -68,6 +77,27 @@ class TestSelections(unittest.TestCase):
         function for can_read method used in test
         """
         return self.read
+
+    def test_register_bad_collection(self):
+        """ 
+        test registration error
+        """
+        m = Collection(
+            "migrate",
+            Item(
+                {
+                    "name": String(),
+                }
+            ),
+            self.yml_users,
+        )
+
+        with self.assertRaises(SSyntaxError) as e:
+            self.backo.register_collection(m)
+        self.assertEqual(
+            e.exception.to_string(),
+            'Collection "migrate" is forbidden (already used as method)',
+        )
 
     def test_all_selection(self):
         """
