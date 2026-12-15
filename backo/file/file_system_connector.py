@@ -22,7 +22,7 @@ log = log_system.get_or_create_logger("file")
 
 
 KPARSE_MODEL = {
-    "path": {"type": str, "default": tempfile.gettempdir()},
+    "path*": {"type": str, "default": tempfile.gettempdir()},
 }
 
 

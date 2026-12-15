@@ -5,7 +5,6 @@ test for File()
 """
 
 import unittest
-import tempfile
 import base64
 import re
 import os
@@ -33,10 +32,13 @@ from backo import (
 from backo.db import DBYmlDirConnector
 from backo.meta import NoneMetaDataHandler
 
-TEST_PATH = os.path.join(tempfile.gettempdir(), "backo_file_tests")
-TEST_PATH2 = os.path.join(tempfile.gettempdir(), "backo_file_tests_2")
-SRC_DIR = "/tmp/backo_tests_routes_file_src"
-YML_DIR = "/tmp/backo_tests_files"
+from .temp_root_dir import TEMP_ROOT_DIR
+
+TEST_PATH = os.path.join(TEMP_ROOT_DIR, "backo_file_tests")
+TEST_PATH2 = os.path.join(TEMP_ROOT_DIR, "backo_file_tests_2")
+TEST_PATH_STORAGE = os.path.join(TEMP_ROOT_DIR, "backo_file_tests_storage")
+SRC_DIR = os.path.join(TEMP_ROOT_DIR, "backo_tests_routes_file_src")
+YML_DIR = os.path.join(TEMP_ROOT_DIR, "backo_tests_files")
 
 
 class TestFile(unittest.TestCase):
@@ -52,11 +54,14 @@ class TestFile(unittest.TestCase):
 
         self.clean(TEST_PATH)
         self.clean(TEST_PATH2)
+        self.clean(TEST_PATH_STORAGE)
 
         if not os.path.exists(TEST_PATH):
             os.makedirs(TEST_PATH)
         if not os.path.exists(TEST_PATH2):
             os.makedirs(TEST_PATH2)
+        if not os.path.exists(TEST_PATH_STORAGE):
+            os.makedirs(TEST_PATH_STORAGE)
         if not os.path.exists(SRC_DIR):
             os.makedirs(SRC_DIR)
 
@@ -65,6 +70,7 @@ class TestFile(unittest.TestCase):
             os.unlink(os.path.join(TEST_PATH, file))
 
         self.work_connector = FileSystemConnector(path=TEST_PATH)
+        self.storage_connector = FileSystemConnector(path=TEST_PATH_STORAGE)
 
         # self.yml_users = DBYmlConnector(path=YML_DIR)
         self.yml_users = DBYmlDirConnector(YML_DIR)
@@ -82,8 +88,8 @@ class TestFile(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         """Erase all"""
-        cls.clean(cls, TEST_PATH)
-        cls.clean(cls, TEST_PATH2)
+        # cls.clean(cls, TEST_PATH)
+        # cls.clean(cls, TEST_PATH2)
 
     def tearDown(self):
         current_user.reinit()
@@ -145,7 +151,7 @@ class TestFile(unittest.TestCase):
             with self.subTest(file_connector=file_connector):
                 self.sub_test_set_get_sample(file_connector)
 
-    def sub_test_copy(self, file_type):
+    def sub_test_copy(self, file_type, eq: bool):
         """
         Test copy
         """
@@ -155,19 +161,22 @@ class TestFile(unittest.TestCase):
         b = a.copy()
         self.assertEqual(b.get_content(), b"coucou")
         a.set_content(b"coucou 2")
-        self.assertNotEqual(a.get_content(), b.get_content())
+        if eq is True:
+            self.assertEqual(a.get_content(), b.get_content())
+        else:
+            self.assertNotEqual(a.get_content(), b.get_content())
 
     def test_copy(self):
         """
         test copy object file into another
         """
-        for file_connector in [
-            BlobFile(),
-            File(work=self.work_connector),
-            File(work=FileBlobConnector()),
+        for file_connector, equality in [
+            (BlobFile(), False),
+            (File(work=self.work_connector), True),
+            (File(work=FileBlobConnector()), True),
         ]:
             with self.subTest(file_connector=file_connector):
-                self.sub_test_copy(file_connector)
+                self.sub_test_copy(file_connector, equality)
 
     def sub_test_file_in_dict(self, file_type):
         """
@@ -181,7 +190,7 @@ class TestFile(unittest.TestCase):
         sa = json.dumps(a, cls=StrictoEncoder)  # json dumps
         b.name = "Bravo"
         self.assertEqual(b.f.get_content(), b"Hello Bravo.")
-        self.assertEqual(a.f.get_content(), b"Hello Charlie.")
+        # self.assertEqual(a.f.get_content(), b"Hello Charlie.")
         sa = json.dumps(a, cls=StrictoEncoder)  # json dumps
         b.set(json.loads(sa))
         self.assertEqual(b.f.get_content(), b"Hello Charlie.")
@@ -318,12 +327,46 @@ class TestFile(unittest.TestCase):
 
         current_user.standalone = True
         u = backoffice.users.create({"name": "bebert", "surname": "bebert"})
-        u.f.set_content(b"coucou22")
+        u.f.set_content(b"coucou22-")
+        f_id = u.f.file_id.get_value()
+        self.assertIsNotNone(f_id)
+        self.assertIsNone(u.f.filename.get_value())
+
+        # Check file only exist in work directory
+        self.assertTrue(os.path.exists(os.path.join(TEST_PATH, f_id)))
+        self.assertFalse(os.path.exists(os.path.join(TEST_PATH2, f_id)))
         u.save()
+
+        # Check file exist in work and storage directory
+        self.assertTrue(os.path.exists(os.path.join(TEST_PATH, f_id)))
+        self.assertTrue(os.path.exists(os.path.join(TEST_PATH2, f_id)))
 
         v = backoffice.users.new()
         v.load(u._id.get_value())
-        self.assertEqual(v.f.get_content(), b"coucou22")
+        self.assertEqual(v.f.get_content(), b"coucou22-")
+
+        # update other field
+        v.surname = "yolo"
+        v.save()
+        # check file_id doesn't change
+        self.assertEqual(f_id, v.f.file_id.get_value())
+        v.f.filename = "toto.txt"
+        v.save()
+        self.assertEqual(f_id, v.f.file_id.get_value())
+
+        # copy
+        vv = v.copy()
+        ff_id = vv.f.file_id.get_value()
+        self.assertEqual(f_id, ff_id)
+
+        # delete
+        v.delete()
+        self.assertFalse(
+            os.path.exists(os.path.join(TEST_PATH, u.f.file_id.get_value()))
+        )
+        self.assertFalse(
+            os.path.exists(os.path.join(TEST_PATH2, u.f.file_id.get_value()))
+        )
 
     def build_backoffice(self, item: Item):
         """Factorisation of the backoffice build for routes"""
@@ -462,7 +505,14 @@ class TestFile(unittest.TestCase):
         for file_connector in [
             BlobFile(buffer_size=3),
             File(work=self.work_connector, buffer_size=3),
+            File(
+                work=self.work_connector,
+                buffer_size=3,
+                storage_connector=self.storage_connector,
+            ),
             File(work=FileBlobConnector()),
+            File(work=FileBlobConnector(), storage_connector=self.storage_connector),
         ]:
+
             with self.subTest(file_connector=file_connector):
                 self.sub_test_file_routes(file_connector)

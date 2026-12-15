@@ -3,7 +3,6 @@
 Module providing the Generic() Class for file connector
 """
 
-import uuid
 import sys
 from typing import Generator
 from abc import ABC, abstractmethod
@@ -36,16 +35,6 @@ class FileConnector(ABC):  # pylint: disable=too-many-instance-attributes
 
         options = Kparse(kwargs, KPARSE_MODEL, strict=True)
         self._buffer_size = options.get("buffer_size")
-
-    def generate_id(self) -> str:  # pylint: disable=unused-argument
-        """
-        The function to generate a random id.
-
-        :return: an Id
-        :rtype: str
-
-        """
-        return str(uuid.uuid4().int >> 64)
 
     @abstractmethod
     def has_file(self, file_id: str) -> bool:

@@ -59,9 +59,33 @@ def get_buffer_mime(b: Any) -> str:
     return mime
 
 
+def is_uuid4(_o, value, _old_value) -> bool:
+    """
+    Check if the str is a valid uuid
+
+    :param value: the str to check
+    :type value: str
+    :return: True if a valid str
+    :rtype: bool
+    """
+    if value is None:
+        return True
+
+    # used by blob_file... usefull ?
+    if value == "_local":
+        return True
+
+    try:
+        return uuid.UUID(value).version == 4
+    except ValueError:
+        return False
+    except TypeError:
+        return False
+
+
 FILE_MODEL = {
     "filename": String(),
-    "file_id": String(),
+    "file_id": String(constraint=is_uuid4),
     "content_type": String(),
     "size": Int(default=0),
     "modified": Bool(default=False),
@@ -179,28 +203,18 @@ class File(Dict):
         on.append(("before_save", self.on_before_save))
         on.append(("before_delete", self.on_before_delete))
 
-        kwargs["transform"] = transform_to_filestorage
+        # rewrite or add "transform" function to add a transformation to filestorage
+        if "transform" in kwargs:
+            func = kwargs["transform"]
+            kwargs["transform"] = lambda o, v, old: func(
+                o, transform_to_filestorage(o, v, old), old
+            )
+        else:
+            kwargs["transform"] = transform_to_filestorage
 
         Dict.__init__(self, FILE_MODEL, on=on, **kwargs)
 
         # To avoid on_change trigged, modify directly values
-
-    def __copy__(self):
-        """remap copy to make a copy of the file too
-
-        :return: _description_
-        :rtype: _type_
-        """
-        b = super().__copy__()
-
-        # Copy the file if exists and change file_id
-        f_id = self.file_id.get_value()
-        if f_id is not None:
-            b.generate_file_id()
-            b.copy_file_content(
-                f_id, self._work_connector, b.file_id.get_value(), b._work_connector
-            )
-        return b
 
     def has_file(self) -> bool:
         """
@@ -249,7 +263,7 @@ class File(Dict):
 
         return self._work_connector.get(f_id)
 
-    def generate_file_id(self) -> str:  # pylint: disable=unused-argument
+    def generate_file_id(self):
         """
         The function to generate an Id.
 
@@ -259,8 +273,7 @@ class File(Dict):
         :rtype: str
 
         """
-        self.file_id.set(str(uuid.uuid4().int >> 64))
-        return str(uuid.uuid4().int >> 64)
+        self.file_id.set(str(uuid.uuid4()))
 
     def _set_content_from_filestorage(self, content: FileStorage | None) -> None:
         """Set the content of the file from a FileStorage
@@ -360,6 +373,10 @@ class File(Dict):
         f_id = self.file_id.get_value()
         if f_id is not None:
             self._work_connector.delete(f_id)
+
+            if self._storage_connector is not None:
+                self._storage_connector.delete(f_id)
+
         self.file_id.set(None)
         self.size.set(0)
 
