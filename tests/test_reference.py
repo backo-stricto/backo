@@ -462,6 +462,34 @@ class TestReferences(unittest.TestCase):
             'Collection "users" not empty',
         )
 
+    def test_references_o2m_errors_FM(self):
+        """
+        test errors Fill Strategy - MUST_BE_EMPTY
+        """
+        backoffice = backoffices_o2m["FM"]
+
+        self.assertEqual(len(backoffice.sites.select()), 0)
+        self.assertEqual(len(backoffice.users.select()), 0)
+        transaction_id = backoffice.start_transaction()
+
+        si1 = backoffice.sites.create({"name": "moon1", "address": "far"})
+        si1.delete()
+        with self.assertRaises(NotFoundError) as e:
+            backoffice.users.create(
+                {"name": "bebert", "surname": "bebert", "site": si1._id},
+                transaction_id=transaction_id,
+            )
+        self.assertRegex(
+            e.exception.to_string(),
+            r'^_id "Site_moon1" not found',
+        )
+        self.assertEqual(len(backoffice.sites.select()), 0)
+        self.assertEqual(len(backoffice.users.select()), 1)
+        backoffice.rollback_transaction(transaction_id)
+
+        self.assertEqual(len(backoffice.sites.select()), 0)
+        self.assertEqual(len(backoffice.users.select()), 0)
+
     def test_references_o2m_FFD(self):
         """
         Fill Strategy - DELETE_REFERENCED_ITEMS

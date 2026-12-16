@@ -31,20 +31,22 @@ class DBBackoRedirectConnector(
     def drop(self, **kwargs):  # pylint: disable=unused-argument
         raise DBError("DBRedirect doenst implement drop() method")
 
-    def create(self, o: dict) -> str:  # pylint: disable=unused-argument
+    def create(
+        self, o: dict, session_transaction_id: int = None
+    ) -> str:  # pylint: disable=unused-argument
         return self._internal_create(
             o,
             endpoint=self._remote_collection,
         )
 
-    def save(self, _id: str, o: dict):
+    def save(self, _id: str, o: dict, session_transaction_id: int = None):
         return self._internal_save(
             _id,
             o,
             endpoint=self._remote_collection,
         )
 
-    def delete_by_id(self, _id: str):
+    def delete_by_id(self, _id: str, session_transaction_id: int = None):
         return self._internal_delete_by_id(
             _id,
             endpoint=self._remote_collection,

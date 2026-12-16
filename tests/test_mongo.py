@@ -141,8 +141,26 @@ class TestMongo(unittest.TestCase):
         current_user.login = "Roger"
         current_user._id = "1234"
 
+        # -- creation and rollback
+        t_id = backoffice.start_transaction()
+        u = backoffice.users.create(
+            {"name": "bebert", "surname": "bebert"}, transaction_id=t_id
+        )
+        backoffice.rollback_transaction(t_id)
+        v = backoffice.users.new()
+        with self.assertRaises(NotFoundError) as e:
+            v.load(u._id)
+        self.assertEqual(
+            e.exception.to_string(),
+            f'_id "{u._id}" not found in "Users"',
+        )
+
         # -- creation
-        u = backoffice.users.create({"name": "bebert", "surname": "bebert"})
+        t_id = backoffice.start_transaction()
+        u = backoffice.users.create(
+            {"name": "bebert", "surname": "bebert"}, transaction_id=t_id
+        )
+        backoffice.commit_transaction(t_id)
         v = backoffice.users.new()
 
         v.load(u._id)

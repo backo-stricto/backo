@@ -9,7 +9,6 @@ import copy
 
 from .error import BackoError
 from .db import DBHandler
-from .transaction import OperatorType
 from .log import log_system
 from .meta import GenericMetaDataHandler, TimeMetaDataHandler
 from .loop_path import LoopPath
@@ -93,7 +92,7 @@ class Item(Dict):  # pylint: disable=too-many-instance-attributes
 
         options = Kparse(kwargs, KPARSE_MODEL)
 
-        self.db_handler = None
+        self.db_handler: DBHandler = None
         self.meta_data_handler = options.get("meta_data_handler")
 
         self._loaded_object = None
@@ -324,20 +323,13 @@ class Item(Dict):  # pylint: disable=too-many-instance-attributes
         # print(f"Save {int(datetime.timestamp(datetime.now()))}", self)
         dict_to_save = self.get_view("save").get_encoded()
 
-        self.db_handler.save(self._id.get_value(), dict_to_save)
+        self.db_handler.save(
+            self._id.get_value(), dict_to_save, kwargs.get("transaction_id")
+        )
 
         log.info("%r/%r modified", self._collection.name, self._id)
 
         self.set_status_saved()
-
-        # Record into the backoffice translation
-        self._collection.backoffice.record_transaction(
-            kwargs.get("transaction_id"),
-            self._collection.name,
-            OperatorType.UPDATE,
-            self._id.get_value(),
-            self.__dict__["_loaded_object"].get_value(),
-        )
 
         self.trigg("saved", **kwargs)
 
@@ -378,7 +370,7 @@ class Item(Dict):  # pylint: disable=too-many-instance-attributes
 
         # Send delete event before deletion to do  some stufs
         self.trigg("before_delete", **kwargs)
-        self.db_handler.delete_by_id(self._id.get_value())
+        self.db_handler.delete_by_id(self._id.get_value(), kwargs.get("transaction_id"))
 
         log.info(
             "%r/%r deleted",
@@ -387,15 +379,6 @@ class Item(Dict):  # pylint: disable=too-many-instance-attributes
         )
 
         self.set_status_unset()
-
-        # Record into the backoffice translation
-        self._collection.backoffice.record_transaction(
-            kwargs.get("transaction_id"),
-            self._collection.name,
-            OperatorType.DELETE,
-            self._id.get_value(),
-            self.get_value(),
-        )
 
     def create(self, obj: dict, **kwargs):
         """
@@ -442,21 +425,11 @@ class Item(Dict):  # pylint: disable=too-many-instance-attributes
         # dict_to_save = self.get_value()
         dict_to_save = self.get_view("save").get_encoded()
 
-        self._id.set_value(self.db_handler.create(dict_to_save))
-
-        self.set_status_saved()
-
-        # Record into the backoffice translation
-        self._collection.backoffice.record_transaction(
-            kwargs.get("transaction_id"),
-            self._collection.name,
-            OperatorType.CREATE,
-            self._id.get_value(),
-            None,
+        self._id.set_value(
+            self.db_handler.create(dict_to_save, kwargs.get("transaction_id"))
         )
 
-        # if kwargs.get("m_path") is None:
-        #     kwargs["m_path"] = []
+        self.set_status_saved()
 
         log.info(
             "%r/%r created",

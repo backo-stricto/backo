@@ -12,6 +12,7 @@ import yaml
 from stricto import SFilter
 from .generic.db_handler import DBHandler
 from .generic.interface import SelectResponse
+from .generic.transaction import OperatorType
 
 from ..error import NotFoundError, DBError
 from ..sort import Sort
@@ -99,7 +100,7 @@ class DBYmlDirConnector(DBHandler):
 
         return None
 
-    def delete_by_id(self, _id: str) -> None:
+    def delete_by_id(self, _id: str, session_transaction_id: int = None) -> None:
         """
         Delete
 
@@ -110,11 +111,15 @@ class DBYmlDirConnector(DBHandler):
         filename = os.path.join(self._dir, _id + ".yml")
         if os.path.isfile(filename):
             os.remove(filename)
+
+            self.record_update_in_transaction(
+                session_transaction_id, OperatorType.DELETE, _id
+            )
             return
 
         raise NotFoundError('_id "{0}" not found in "{1}"', _id, self._name)
 
-    def create(self, o: dict) -> str:
+    def create(self, o: dict, session_transaction_id: int = None) -> str:
         """
         Create an object
 
@@ -134,9 +139,13 @@ class DBYmlDirConnector(DBHandler):
         with open(filename, mode="w", encoding="utf-8") as outfile:
             yaml.dump(d, outfile, default_flow_style=False)
 
+        self.record_update_in_transaction(
+            session_transaction_id, OperatorType.CREATE, _id, o
+        )
+
         return _id
 
-    def save(self, _id: str, o: dict) -> None:
+    def save(self, _id: str, o: dict, session_transaction_id: int = None) -> None:
         """
         Save an existing object (update)
 
@@ -148,10 +157,15 @@ class DBYmlDirConnector(DBHandler):
         filename = os.path.join(self._dir, _id + ".yml")
 
         # Do all transformations on the object
-        self._transform_on_save(o)
+        d = copy.deepcopy(o)
+        self._transform_on_save(d)
 
         with open(filename, mode="w", encoding="utf-8") as outfile:
-            yaml.dump(o, outfile, default_flow_style=False)
+            yaml.dump(d, outfile, default_flow_style=False)
+
+        self.record_update_in_transaction(
+            session_transaction_id, OperatorType.UPDATE, _id, o
+        )
 
     def select(  # pylint: disable=unused-argument
         self,

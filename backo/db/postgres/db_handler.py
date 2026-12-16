@@ -16,6 +16,7 @@ except ImportError:
 from stricto import SFilter
 
 from ..generic.filter import FilterReport
+from ..generic.transaction import OperatorType
 from ...error import NotFoundError, DBError
 
 from .transformers import IdTransformer
@@ -29,7 +30,7 @@ from ...log import log_system
 
 from ..sql.db_handler import DBSQLConnector
 
-log = log_system.get_or_create_logger("DBSpostgresConnector")
+log = log_system.get_or_create_logger("DBpostgresConnector")
 
 
 class DBPostgresConnector(DBSQLConnector):
@@ -130,74 +131,79 @@ class DBPostgresConnector(DBSQLConnector):
             if res is not None and res[0] is True:
                 # The table exists, get all information pragma
 
-                res = self._cursor.execute(
-                    """
-                    SELECT
-                        a.attname,
-                        UPPER(format_type(a.atttypid, a.atttypmod)),
-                        a.attnotnull AS required,
-                        COALESCE(pk.is_primary_key, FALSE) AS is_primary_key,
-                        COALESCE(fk.is_foreign_key, FALSE) AS is_foreign_key,
-                        pg_get_expr(d.adbin, d.adrelid) AS default_value,
-                        fk.referenced_table,
-                        fk.referenced_column
-
-
-                    FROM pg_attribute a
-
-                    JOIN pg_class c
-                        ON c.oid = a.attrelid
-
-                    JOIN pg_namespace n
-                        ON n.oid = c.relnamespace
-
-                    LEFT JOIN pg_attrdef d
-                        ON d.adrelid = a.attrelid
-                        AND d.adnum = a.attnum
-
-                    LEFT JOIN LATERAL (
-                        SELECT TRUE AS is_primary_key
-                        FROM pg_constraint con
-                        WHERE con.conrelid = c.oid
-                          AND con.contype = 'p'
-                          AND a.attnum = ANY(con.conkey)
-                        LIMIT 1
-                    ) pk ON TRUE
-
-                    LEFT JOIN LATERAL (
+                try:
+                    res = self._cursor.execute(
+                        """
                         SELECT
-                            TRUE AS is_foreign_key,
-                            ref.relname AS referenced_table,
-                            ref_att.attname AS referenced_column
+                            a.attname,
+                            UPPER(format_type(a.atttypid, a.atttypmod)),
+                            a.attnotnull AS required,
+                            COALESCE(pk.is_primary_key, FALSE) AS is_primary_key,
+                            COALESCE(fk.is_foreign_key, FALSE) AS is_foreign_key,
+                            pg_get_expr(d.adbin, d.adrelid) AS default_value,
+                            fk.referenced_table,
+                            fk.referenced_column
 
-                        FROM pg_constraint con
 
-                        JOIN pg_class ref
-                            ON ref.oid = con.confrelid
+                        FROM pg_attribute a
 
-                        JOIN LATERAL unnest(con.conkey, con.confkey)
-                            AS cols(source_attnum, target_attnum)
-                            ON cols.source_attnum = a.attnum
+                        JOIN pg_class c
+                            ON c.oid = a.attrelid
 
-                        JOIN pg_attribute ref_att
-                            ON ref_att.attrelid = con.confrelid
-                            AND ref_att.attnum = cols.target_attnum
+                        JOIN pg_namespace n
+                            ON n.oid = c.relnamespace
 
-                        WHERE con.conrelid = c.oid
-                          AND con.contype = 'f'
+                        LEFT JOIN pg_attrdef d
+                            ON d.adrelid = a.attrelid
+                            AND d.adnum = a.attnum
 
-                    ) fk ON TRUE
+                        LEFT JOIN LATERAL (
+                            SELECT TRUE AS is_primary_key
+                            FROM pg_constraint con
+                            WHERE con.conrelid = c.oid
+                              AND con.contype = 'p'
+                              AND a.attnum = ANY(con.conkey)
+                            LIMIT 1
+                        ) pk ON TRUE
 
-                    WHERE n.nspname = %s
-                      AND c.relname = %s
-                      AND a.attnum > 0
-                      AND NOT a.attisdropped
+                        LEFT JOIN LATERAL (
+                            SELECT
+                                TRUE AS is_foreign_key,
+                                ref.relname AS referenced_table,
+                                ref_att.attname AS referenced_column
 
-                    ORDER BY a.attnum;
+                            FROM pg_constraint con
 
-                """,
-                    ("public", table_name),
-                ).fetchall()
+                            JOIN pg_class ref
+                                ON ref.oid = con.confrelid
+
+                            JOIN LATERAL unnest(con.conkey, con.confkey)
+                                AS cols(source_attnum, target_attnum)
+                                ON cols.source_attnum = a.attnum
+
+                            JOIN pg_attribute ref_att
+                                ON ref_att.attrelid = con.confrelid
+                                AND ref_att.attnum = cols.target_attnum
+
+                            WHERE con.conrelid = c.oid
+                              AND con.contype = 'f'
+
+                        ) fk ON TRUE
+
+                        WHERE n.nspname = %s
+                          AND c.relname = %s
+                          AND a.attnum > 0
+                          AND NOT a.attisdropped
+
+                        ORDER BY a.attnum;
+
+                    """,
+                        ("public", table_name),
+                    ).fetchall()
+                except Exception as e:
+                    log.error(f"Exception '{e}'")
+                    self._cursor.execute("ROLLBACK;")
+                    raise DBError("Error fetching") from e
 
                 for r in res:
                     cp = PostgresFieldDescription()
@@ -299,9 +305,16 @@ class DBPostgresConnector(DBSQLConnector):
         """
 
         log.debug(f"SELECT * FROM {table_name} WHERE {id_name} = '{_id}'")
-        list_of_results = self._cursor.execute(
-            f"SELECT * FROM {table_name} WHERE {id_name} = '{_id}'"
-        ).fetchall()
+        try:
+            list_of_results = self._cursor.execute(
+                f"SELECT * FROM {table_name} WHERE {id_name} = '{_id}'"
+            ).fetchall()
+        except Exception as e:
+            log.error(f"Exception '{e}'")
+            self._cursor.execute("ROLLBACK;")
+            raise DBError("Error fetching") from e
+
+        log.debug(f"SELECT execido '{list_of_results}'")
 
         # None or empty
         if not list_of_results:
@@ -345,9 +358,14 @@ class DBPostgresConnector(DBSQLConnector):
         :rtype: list[ int ]
         """
         log.debug(f"DELETE FROM {table_name} WHERE {id_name} = '{_id}' RETURNING id")
-        list_of_results = self._cursor.execute(
-            f"DELETE FROM {table_name} WHERE {id_name} = '{_id}' RETURNING id"
-        ).fetchall()
+        try:
+            list_of_results = self._cursor.execute(
+                f"DELETE FROM {table_name} WHERE {id_name} = '{_id}' RETURNING id"
+            ).fetchall()
+        except Exception as e:
+            log.error(f"DELETE error '{e}'")
+            self._cursor.execute("ROLLBACK;")
+            raise DBError("DELETE error") from e
 
         # None or empty results
         if not list_of_results:
@@ -358,7 +376,7 @@ class DBPostgresConnector(DBSQLConnector):
         deleted_ids = [res[0] for res in list_of_results]
         return deleted_ids
 
-    def delete_by_id(self, _id):
+    def delete_by_id(self, _id, session_transaction_id: int = None):
         """delete"""
         ids = self._delete_in_table(self._table_name, "id", _id)
         if not ids:
@@ -366,6 +384,10 @@ class DBPostgresConnector(DBSQLConnector):
 
         self._reccursive_delete(self._table_name, [], ids, self.model)
         self._db.commit()
+
+        self.record_update_in_transaction(
+            session_transaction_id, OperatorType.DELETE, _id
+        )
 
     def _create_in_table(
         self, table_name: str, keys_values: list[tuple[str, Any]]
@@ -421,7 +443,7 @@ class DBPostgresConnector(DBSQLConnector):
             f"UPDATE {table_name} SET {', '.join(l)} WHERE id = '{_id}'"
         )
 
-    def save(self, _id: str, o: dict) -> None:
+    def save(self, _id: str, o: dict, session_transaction_id: int = None) -> None:
         """save"""
         keys_values = {}
         self._reccursive_save(self._table_name, _id, [], o, self.model, keys_values)
@@ -486,7 +508,12 @@ class DBPostgresConnector(DBSQLConnector):
             select += f"LIMIT {page_size} OFFSET {num_of_element_to_skip}"
 
         log.debug(f"{select} {values}")
-        list_of_items = self._cursor.execute(select, values).fetchall()
+        try:
+            list_of_items = self._cursor.execute(select, values).fetchall()
+        except Exception as e:
+            log.error(f"SELECT error '{e}'")
+            self._cursor.execute("ROLLBACK;")
+            raise DBError("SELECT error") from e
 
         cursor_desc_copy = copy.deepcopy(self._cursor.description)
 

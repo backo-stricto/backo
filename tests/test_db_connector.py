@@ -113,8 +113,8 @@ ALL_CONNECTOR_SITES = [
     ("sites", DBPostgresConnector(POSTGRESS, "sites"), True),
 ]
 
-CONNECTOR_USERS = ALL_CONNECTOR_USERS  # [7:8]
-CONNECTOR_SITES = ALL_CONNECTOR_SITES  # [0:1]
+CONNECTOR_USERS = ALL_CONNECTOR_USERS  # [8:9]
+CONNECTOR_SITES = ALL_CONNECTOR_SITES  # [8:9]
 
 NOW = datetime.now().replace(microsecond=0)
 
@@ -128,7 +128,7 @@ class TestDBConnector(unittest.TestCase):
         """
         init this tests
         """
-        # log = log_system.get_or_create_logger("DBSqlite3Connector")
+        # log = log_system.get_or_create_logger("DBpostgresConnector")
         # log_system.add_handler(log_system.set_streamhandler())
         # log.setLevel(LogLevel.DEBUG)
 
@@ -151,6 +151,9 @@ class TestDBConnector(unittest.TestCase):
 
         # Drop
         con.drop()
+        res = con.select()
+        self.assertEqual(type(res), SelectResponse)
+        self.assertGreaterEqual(len(res.items), 0)
 
     def sub_test_crud_connector(self, con: DBHandler, _db_name: str):
         """
@@ -386,6 +389,28 @@ class TestDBConnector(unittest.TestCase):
 
                 user_idx += 1
 
+        # test rollback on error
+        t_id = backoffice.start_transaction()
+        v = backoffice.users.new()
+        try:
+            v.create(
+                {
+                    "name": "bebert_err",
+                    "surname": "bebert_err",
+                    "date": NOW,
+                    "nicknames": ["the_b_err", "best_err"],
+                    "nationalities": [{"country": "fr"}],
+                    "site": "unknown_id",
+                },
+                transaction_id=t_id,
+            )
+        except Exception:  # pylint: disable=broad-exception-caught
+            backoffice.rollback_transaction(t_id)
+
+        sel = backoffice.users.select(SFilter("$.name", Operator.EQ, "bebert_err"))
+        self.assertEqual(type(sel), list)
+        self.assertEqual(len(sel), 0)
+
         # Selections
         sel = backoffice.users.select(SFilter("$.name", Operator.EQ, "bebert_1"))
         self.assertEqual(type(sel), list)
@@ -432,6 +457,15 @@ class TestDBConnector(unittest.TestCase):
         sel = backoffice.users.select(SFilter("$.date", Operator.GT, d.isoformat()))
         self.assertEqual(type(sel), list)
         self.assertEqual(len(sel), 4)
+
+        # delete
+        sel = backoffice.users.select()
+        self.assertEqual(type(sel), list)
+        for user in sel:
+            user.delete()
+        sel = backoffice.users.select()
+        self.assertEqual(type(sel), list)
+        self.assertEqual(len(sel), 0)
 
     def test_connector_sample(self):
         """

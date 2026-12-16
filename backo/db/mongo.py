@@ -25,6 +25,7 @@ from .generic.transformer import Transformer
 from .generic.db_handler import DBHandler
 from .generic.interface import SelectResponse
 from .generic.filter import Filter, FilterReport
+from .generic.transaction import OperatorType
 
 from ..sort import Sort, SortItem
 from ..error import NotFoundError, DBError
@@ -374,6 +375,7 @@ class DBMongoConnector(DBHandler):
 
         self.mongo_kwargs = kwargs
         self._db = None
+        self._sessions: dict[int, Any] = {}
 
         super().__init__(collection, **kwargs)
 
@@ -393,7 +395,6 @@ class DBMongoConnector(DBHandler):
                 self._db = MongoClient(self._connection_string, **self.mongo_kwargs)
                 self._database = self._db.get_default_database()
                 self._collection = self._database[self._collection_name]
-
                 # return self._db.server_info()
         except Exception as e:
             raise DBError(
@@ -412,6 +413,55 @@ class DBMongoConnector(DBHandler):
                 self._db = None
         except Exception as e:
             raise DBError('Mongo close error at "{0}"', self._connection_string) from e
+
+    def start_session_futur(self, session_id: int) -> None:
+        """
+        Start a session
+        """
+        print(f"mongo start_session {session_id}")
+
+        current_session = self._db.start_session()
+        current_session.bind(end_session=False)
+        self._sessions[session_id] = current_session
+
+    def end_session_futur(self, session_id: int) -> None:
+        """
+        Finalise a session
+        """
+        print(f"mongo end_session {session_id}")
+
+        current_session = self._sessions[session_id]
+        current_session.end_session()
+        del self._sessions[session_id]
+
+    def start_transaction_futur(self, session_id: int) -> None:
+        """
+        Initialise a transaction
+
+        """
+        print(f"mongo start_transaction {session_id}")
+
+        current_session = self._sessions[session_id]
+        current_session.start_transaction()
+
+    def commit1(self, session_id: int) -> None:
+        """
+        Close a transaction
+
+        """
+        print(f"mongo commit {session_id}")
+        current_session = self._sessions[session_id]
+        current_session.commit_transaction()
+
+    def rollback1(self, session_id: int) -> None:
+        """
+        rollback a transaction
+
+        """
+        print(f"mongo rollback {session_id}")
+
+        current_session = self._sessions[session_id]
+        current_session.abort_transaction()
 
     def drop(self) -> None:
         """
@@ -450,10 +500,17 @@ class DBMongoConnector(DBHandler):
 
         return o
 
-    def delete_by_id(self, _id: str) -> None:
+    def delete_by_id(self, _id: str, session_transaction_id: int = None) -> None:
         """delete"""
+
+        current_session = (
+            self._sessions[session_transaction_id] if session_transaction_id else None
+        )
+
         try:
-            result = self._collection.delete_one({"_id": ObjectId(_id)})
+            result = self._collection.delete_one(
+                {"_id": ObjectId(_id)}, session=current_session
+            )
         except Exception as e:
             raise DBError(
                 'Mongo connection error while "{0}.delete_one()"', self._collection_name
@@ -462,7 +519,11 @@ class DBMongoConnector(DBHandler):
         if result.deleted_count != 1:
             raise NotFoundError('_id "{0}" not found in "{1}"', _id, self._name)
 
-    def save(self, _id: str, o: dict) -> None:
+        self.record_update_in_transaction(
+            session_transaction_id, OperatorType.DELETE, _id
+        )
+
+    def save(self, _id: str, o: dict, session_transaction_id: int = None) -> None:
         """save"""
         oid = ObjectId(_id)
 
@@ -472,17 +533,26 @@ class DBMongoConnector(DBHandler):
         # Do all transformations on the object
         self._transform_on_save(copied_object)
 
+        current_session = (
+            self._sessions[session_transaction_id] if session_transaction_id else None
+        )
+
         try:
             self._collection.find_one_and_replace(
-                {"_id": oid}, copied_object, {"upsert": False}
+                {"_id": oid}, copied_object, {"upsert": False}, session=current_session
             )
+
+            self.record_update_in_transaction(
+                session_transaction_id, OperatorType.UPDATE, _id, o
+            )
+
         except Exception as e:
             raise DBError(
                 'Mongo connection error while "{0}.find_one_and_replace()"',
                 self._collection_name,
             ) from e
 
-    def create(self, o: dict) -> str:
+    def create(self, o: dict, session_transaction_id: int = None) -> str:
         """create"""
 
         if "_id" in o:
@@ -492,12 +562,18 @@ class DBMongoConnector(DBHandler):
         # Do all transformations on the object
         self._transform_on_create(copied_object)
 
+        # current_session = self._sessions[session_transaction_id] if session_transaction_id else None
+        current_session = None
         try:
-            result = self._collection.insert_one(copied_object)
+            result = self._collection.insert_one(copied_object, session=current_session)
         except Exception as e:
             raise DBError(
                 'Mongo connection error while "{0}.insert_one()"', self._collection_name
             ) from e
+
+        self.record_update_in_transaction(
+            session_transaction_id, OperatorType.CREATE, result.inserted_id, o
+        )
 
         return str(result.inserted_id)
 

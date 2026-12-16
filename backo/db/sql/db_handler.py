@@ -13,6 +13,7 @@ from ...error import NotFoundError, DBError
 
 from ..generic.transformer import Transformer
 from ..generic.interface import SelectResponse
+from ..generic.transaction import OperatorType
 
 from ...sort import Sort
 from ...log import log_system
@@ -270,7 +271,7 @@ class DBSQLConnector(DBHandler):
 
         return
 
-    def delete_by_id(self, _id):
+    def delete_by_id(self, _id, session_transaction_id: int = None):
         """delete"""
         ids = self._delete_in_table(self._table_name, "id", int(_id))
         if not ids:
@@ -278,6 +279,10 @@ class DBSQLConnector(DBHandler):
 
         self._reccursive_delete(self._table_name, [], ids, self.model)
         self._db.commit()
+
+        self.record_update_in_transaction(
+            session_transaction_id, OperatorType.DELETE, _id
+        )
 
     @abstractmethod
     def _create_in_table(
@@ -376,7 +381,9 @@ class DBSQLConnector(DBHandler):
 
         return
 
-    def create(self, o: Any) -> str:  # pylint: disable=unused-argument
+    def create(
+        self, o: Any, session_transaction_id: int = None
+    ) -> str:  # pylint: disable=unused-argument
         """Create the object into the DB and return the _id
 
         :param o: The object given (json format)
@@ -394,6 +401,13 @@ class DBSQLConnector(DBHandler):
                 self._table_name, keys_values
             )
         self._db.commit()
+
+        self.record_update_in_transaction(
+            session_transaction_id,
+            OperatorType.CREATE,
+            _id_per_table[self._table_name],
+            o,
+        )
 
         return str(_id_per_table[self._table_name])
 
@@ -509,7 +523,7 @@ class DBSQLConnector(DBHandler):
         if o is not None:
             keys_values["_".join(db_path)] = o
 
-    def save(self, _id: str, o: dict) -> None:
+    def save(self, _id: str, o: dict, session_transaction_id: int = None) -> None:
         """save"""
         keys_values = {}
         self._reccursive_save(
@@ -518,6 +532,10 @@ class DBSQLConnector(DBHandler):
         if keys_values:
             self._insert_in_table(self._table_name, int(_id), keys_values)
         self._db.commit()
+
+        self.record_update_in_transaction(
+            session_transaction_id, OperatorType.UPDATE, _id, o
+        )
 
     def _reccursive_select(
         self, table_name: str, fields_to_get: str, select_filter: SFilter, model: dict

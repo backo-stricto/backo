@@ -15,6 +15,8 @@ from ...error import NotFoundError, DBError
 
 from .transformers import IdTransformer, BooleanTransformer, DateTransformer
 from ..generic.interface import SelectResponse
+from ..generic.transaction import OperatorType
+
 from .sql_field import SQlite3FieldDescription
 from .table_pragma import SQlite3TablePragma
 from .filter import SQlite3Filter
@@ -406,7 +408,7 @@ class DBSqlite3Connector(DBSQLConnector):
             f'UPDATE {table_name} SET {", ".join(l)} WHERE id == ?', tuple(v)
         )
 
-    def save(self, _id: str, o: dict) -> None:
+    def save(self, _id: str, o: dict, session_transaction_id: int = None) -> None:
         """save"""
         keys_values = {}
         self._reccursive_save(
@@ -415,6 +417,10 @@ class DBSqlite3Connector(DBSQLConnector):
         if keys_values:
             self._insert_in_table(self._table_name, int(_id), keys_values)
         self._db.commit()
+
+        self.record_update_in_transaction(
+            session_transaction_id, OperatorType.UPDATE, _id, o
+        )
 
     def _reccursive_select(
         self, table_name: str, fields_to_get: str, select_filter: SFilter, model: dict

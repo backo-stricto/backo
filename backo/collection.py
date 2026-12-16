@@ -857,7 +857,7 @@ class Collection:
             self.backoffice.rollback_transaction(t_id)
             raise e
 
-        self.backoffice.stop_transaction(t_id)
+        self.backoffice.commit_transaction(t_id)
         return ("action done", 200)
 
     @error_to_http_handler
@@ -1122,7 +1122,7 @@ class Collection:
         log.debug(f"create {obj._id} in {self.name} in view {_view}")
 
         # End the transaction
-        self.backoffice.stop_transaction(t_id)
+        self.backoffice.commit_transaction(t_id)
 
         return (json.dumps(obj.get_view(_view), cls=StrictoEncoder), 200)
 
@@ -1157,7 +1157,7 @@ class Collection:
             raise e
 
         # End the transaction
-        self.backoffice.stop_transaction(t_id)
+        self.backoffice.commit_transaction(t_id)
 
         return (json.dumps(obj.get_view(_view), cls=StrictoEncoder), 200)
 
@@ -1184,7 +1184,7 @@ class Collection:
             raise e
 
         # End the transaction
-        self.backoffice.stop_transaction(t_id)
+        self.backoffice.commit_transaction(t_id)
 
         return ("deleted", 200)
 
@@ -1291,6 +1291,6 @@ class Collection:
             raise e
 
         # End the transaction
-        self.backoffice.stop_transaction(t_id)
+        self.backoffice.commit_transaction(t_id)
 
         return (json.dumps(obj.get_view(_view), cls=StrictoEncoder), 200)

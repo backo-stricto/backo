@@ -257,7 +257,9 @@ class DBExtenderConnector(DBHandler):
 
         return self._build_full_object_from_local(item)
 
-    def create(self, o: dict) -> str:  # pylint: disable=unused-argument
+    def create(
+        self, o: dict, session_transaction_id: int = None
+    ) -> str:  # pylint: disable=unused-argument
         """Create the object into the DB and return the _id
 
         :param o: The object given (json format)
@@ -297,7 +299,9 @@ class DBExtenderConnector(DBHandler):
         log.debug(f"local create({local_object})")
         return self._replicate_db_handler.create(local_object)
 
-    def save(self, _id: str, o: dict) -> None:  # pylint: disable=unused-argument
+    def save(
+        self, _id: str, o: dict, session_transaction_id: int = None
+    ) -> None:  # pylint: disable=unused-argument
         """Save the objet
 
         :param _id: the _id of this object
@@ -493,7 +497,7 @@ class DBExtenderConnector(DBHandler):
         log.debug(f"Create local with remote {dict_to_save}")
         return self._replicate_db_handler.create(dict_to_save)
 
-    def delete_by_id(self, _id: str) -> None:
+    def delete_by_id(self, _id: str, session_transaction_id: int = None) -> None:
         """The _id to delete on the db
 
         :param _id: the _id

@@ -14,12 +14,11 @@ sys.path.insert(1, "../../stricto")
 from stricto import Kparse, SSyntaxError, validation_parameters
 
 from .collection import Collection
-from .item import Item
 from .migration import MigrationReport, MigrationStrategy
 from .log import log_system
 from .openapi import BACKO_FILTER_SCHEMA, BACKO_META_SCHEMA, JSON_PATCH_SCHEMA
 from .request_decorators import error_to_http_handler
-from .transaction import OperatorType, Transaction
+from .db import DBHandler
 
 log = log_system.get_or_create_logger("backoffice")
 
@@ -66,7 +65,6 @@ class Backoffice:  # pylint: disable=too-many-instance-attributes
         self.version = version
         self.collections: dict[str, Collection] = {}
         self._transaction_id_reference = 1
-        self.transactions: dict[int, list[Transaction]] = {}
 
     @validation_parameters
     def register_collection(self, coll: Collection) -> None:
@@ -104,10 +102,16 @@ class Backoffice:  # pylint: disable=too-many-instance-attributes
         """
         self._transaction_id_reference += 1
         my_id = self._transaction_id_reference
-        self.transactions[my_id] = []
+
+        # start a session and a transaction in each collection
+        for collection in self.collections.values():
+            db_handler: DBHandler = collection.db_handler
+            db_handler.start_session(my_id)
+            db_handler.start_transaction(my_id)
+
         return my_id
 
-    def stop_transaction(self, transaction_id: int) -> None:
+    def commit_transaction(self, transaction_id: int) -> None:
         """Close the transaction structure
 
         See :py:class:`Transaction`
@@ -115,29 +119,13 @@ class Backoffice:  # pylint: disable=too-many-instance-attributes
         :meta private:
 
         """
-        del self.transactions[transaction_id]
-
-    def record_transaction(
-        self,
-        transaction_id: int,
-        collection: Collection,
-        operation: OperatorType,
-        _id: str,
-        obj: Item,
-    ) -> None:
-        """
-        Append an object to the transaction
-
-        See :py:class:`Transaction`
-
-        :meta private:
-
-        """
-        if not transaction_id:
-            return
-        self.transactions[transaction_id].append(
-            Transaction(collection, operation, _id, obj)
-        )
+        # finish a session and a transaction in each collection
+        for collection in self.collections.values():
+            db_handler: DBHandler = collection.db_handler
+            db_handler.commit(transaction_id)
+        for collection in self.collections.values():
+            db_handler: DBHandler = collection.db_handler
+            db_handler.end_session(transaction_id)
 
     def rollback_transaction(self, transaction_id: int) -> None:
         """An error occure, rollback objects
@@ -147,16 +135,15 @@ class Backoffice:  # pylint: disable=too-many-instance-attributes
         :meta private:
 
         """
-        log.info(
-            "Rollback transactions %d with %d actions",
-            transaction_id,
-            len(self.transactions[transaction_id]),
-        )
-        while self.transactions[transaction_id]:
-            t = self.transactions[transaction_id].pop()
-            t.rollback(self)
+        log.info("Rollback transactions %d", transaction_id)
 
-        del self.transactions[transaction_id]
+        # rollback a transaction and close a session
+        for collection in self.collections.values():
+            db_handler: DBHandler = collection.db_handler
+            db_handler.rollback(transaction_id)
+        for collection in self.collections.values():
+            db_handler: DBHandler = collection.db_handler
+            db_handler.end_session(transaction_id)
 
     @validation_parameters
     def migrate(

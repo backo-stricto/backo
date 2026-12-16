@@ -15,6 +15,7 @@ from stricto import Kparse, SFilter
 from .generic.db_handler import DBHandler
 from .generic.transformer import path_to_json_path
 from .generic.interface import SelectResponse
+from .generic.transaction import OperatorType
 
 from ..error import NotFoundError, DBError
 from ..sort import Sort
@@ -280,7 +281,7 @@ class DBYmlConnector(DBHandler):
             yaml.safe_dump(data_loaded, stream, default_flow_style=False)
             stream.truncate()
 
-    def delete_by_id(self, _id: str) -> None:
+    def delete_by_id(self, _id: str, session_transaction_id: int = None) -> None:
         """
         Delete
 
@@ -301,7 +302,11 @@ class DBYmlConnector(DBHandler):
             p.append(str(idx))
             self._modify_list({"op": "remove", "path": path_to_json_path(p)})
 
-    def create(self, o: dict) -> str:
+        self.record_update_in_transaction(
+            session_transaction_id, OperatorType.DELETE, _id
+        )
+
+    def create(self, o: dict, session_transaction_id: int = None) -> str:
         """
         Create an object
 
@@ -334,9 +339,12 @@ class DBYmlConnector(DBHandler):
                 {"op": "add", "path": path_to_json_path(p), "value": copied_object}
             )
 
+        self.record_update_in_transaction(
+            session_transaction_id, OperatorType.CREATE, _id, copied_object
+        )
         return _id
 
-    def save(self, _id: str, o: dict) -> None:
+    def save(self, _id: str, o: dict, session_transaction_id: int = None) -> None:
         """
         Save an existing object (update)
 
@@ -367,6 +375,10 @@ class DBYmlConnector(DBHandler):
             self._modify_list(
                 {"op": "replace", "path": path_to_json_path(p), "value": copied_object}
             )
+
+        self.record_update_in_transaction(
+            session_transaction_id, OperatorType.UPDATE, _id, copied_object
+        )
 
     def select(  # pylint: disable=unused-argument
         self,
@@ -441,5 +453,5 @@ class DBYmlConnector(DBHandler):
 
                 response.items.append(o)
 
-            response.total = idx
+                response.total = idx
             return response

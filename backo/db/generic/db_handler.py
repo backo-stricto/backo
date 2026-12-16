@@ -18,6 +18,7 @@ from stricto import Kparse, SFilter
 from .transformer import Transformer
 from .filter import Filter
 from .interface import SelectResponse
+from .transaction import Transaction, OperatorType
 from ...sort import Sort
 
 from ...error import DBError, ExpiredError
@@ -47,6 +48,8 @@ class DBHandler(ABC):  # pylint: disable=too-many-instance-attributes
         self.model = None
         self.filter: Filter = None
 
+        self.transactions: dict[int, list[Transaction]] = {}
+
         self.transformers_per_db_path: dict[str, tuple[list[str], Transformer]] = {}
         self.transformers_per_key_path: dict[str, tuple[list[str], Transformer]] = {}
 
@@ -54,6 +57,25 @@ class DBHandler(ABC):  # pylint: disable=too-many-instance-attributes
         options = Kparse(kwargs, KPARSE_MODEL)
 
         self.restriction_filter = options.get("restriction")
+
+    def record_update_in_transaction(
+        self,
+        transaction_id: int,
+        operation: OperatorType,
+        _id: str,
+        obj: dict = None,
+    ) -> None:
+        """
+        Append an object to the transaction
+
+        See :py:class:`Transaction`
+
+        :meta private:
+
+        """
+        if not transaction_id:
+            return
+        self.transactions[transaction_id].append(Transaction(operation, _id, obj))
 
     def set_model(self, item_model) -> None:
         """
@@ -211,6 +233,39 @@ class DBHandler(ABC):  # pylint: disable=too-many-instance-attributes
         """
         return (True, None)
 
+    def start_session(self, _session_id: int) -> None:
+        """
+        Start a session
+        """
+
+    def end_session(self, _session_id: int) -> None:
+        """
+        Finalise a session
+        """
+
+    def start_transaction(self, transaction_id: int) -> None:
+        """
+        Initialise a transaction
+
+        """
+        self.transactions[transaction_id] = []
+
+    def commit(self, transaction_id: int) -> None:
+        """
+        End a transaction
+
+        """
+        del self.transactions[transaction_id]
+
+    def rollback(self, transaction_id: int) -> None:
+        """
+        rollback a transaction
+
+        """
+        while self.transactions[transaction_id]:
+            t = self.transactions[transaction_id].pop()
+            t.rollback(self)
+
     @abstractmethod
     def drop(self) -> None:  # pylint: disable=unused-argument
         """Drop the collection
@@ -266,7 +321,9 @@ class DBHandler(ABC):  # pylint: disable=too-many-instance-attributes
         """
 
     @abstractmethod
-    def create(self, o: dict) -> str:  # pylint: disable=unused-argument
+    def create(
+        self, o: dict, session_transaction_id: int = None
+    ) -> str:  # pylint: disable=unused-argument
         """Create the object into the DB and return the _id
 
         :param o: The object given (json format)
@@ -280,7 +337,9 @@ class DBHandler(ABC):  # pylint: disable=too-many-instance-attributes
         """
 
     @abstractmethod
-    def save(self, _id: str, o: dict) -> None:  # pylint: disable=unused-argument
+    def save(
+        self, _id: str, o: dict, session_transaction_id: int = None
+    ) -> None:  # pylint: disable=unused-argument
         """Save the objet
 
         :param _id: the _id of this object
@@ -294,7 +353,7 @@ class DBHandler(ABC):  # pylint: disable=too-many-instance-attributes
         """
 
     @abstractmethod
-    def delete_by_id(self, _id: str) -> None:
+    def delete_by_id(self, _id: str, session_transaction_id: int = None) -> None:
         """The _id to delete on the db
 
         :param _id: the _id

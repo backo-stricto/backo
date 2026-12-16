@@ -41,20 +41,26 @@ class VMsConnector(DBRestFullConnector):  # pylint: disable=too-many-instance-at
     def drop(self):  # pylint: disable=unused-argument
         raise DBError("VMsConnector doenst implement drop() method")
 
-    def create(self, o: dict) -> str:  # pylint: disable=unused-argument
+    def create(
+        self, o: dict, session_transaction_id: int = None
+    ) -> str:  # pylint: disable=unused-argument
         return self._internal_create(
             o,
             endpoint="vms",
         )
 
-    def save(self, _id: str, o: dict):  # pylint: disable=unused-argument
+    def save(
+        self, _id: str, o: dict, session_transaction_id: int = None
+    ):  # pylint: disable=unused-argument
         return self._internal_save(
             _id,
             o,
             endpoint="vms",
         )
 
-    def delete_by_id(self, _id: str):  # pylint: disable=unused-argument
+    def delete_by_id(
+        self, _id: str, session_transaction_id: int = None
+    ):  # pylint: disable=unused-argument
         return self._internal_delete_by_id(
             _id,
             endpoint="vms",

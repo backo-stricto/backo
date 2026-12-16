@@ -10,6 +10,7 @@ import redis
 from stricto import SFilter
 from .generic.db_handler import DBHandler
 from .generic.interface import SelectResponse
+from .generic.transaction import OperatorType
 from ..error import NotFoundError, DBError
 from ..sort import Sort
 from ..log import log_system
@@ -107,7 +108,7 @@ class DBValkeyConnector(DBHandler):
         log.debug("Get {_id}")
         return d
 
-    def delete_by_id(self, _id: str) -> None:
+    def delete_by_id(self, _id: str, session_transaction_id: int = None) -> None:
         """delete"""
         try:
             d_as_string = self._db.get(_id)
@@ -120,7 +121,11 @@ class DBValkeyConnector(DBHandler):
         log.debug("Delete {_id}")
         self._db.delete(_id)
 
-    def save(self, _id: str, o: dict) -> None:
+        self.record_update_in_transaction(
+            session_transaction_id, OperatorType.DELETE, _id
+        )
+
+    def save(self, _id: str, o: dict, session_transaction_id: int = None) -> None:
         """update one"""
 
         try:
@@ -137,6 +142,10 @@ class DBValkeyConnector(DBHandler):
 
         log.debug("Save {_id}")
         self._db.set(_id, json.dumps(d))
+
+        self.record_update_in_transaction(
+            session_transaction_id, OperatorType.UPDATE, _id, o
+        )
 
     def select(  # pylint: disable=unused-argument
         self,
@@ -196,7 +205,9 @@ class DBValkeyConnector(DBHandler):
 
         return response
 
-    def create(self, o: dict) -> str:  # pylint: disable=unused-argument
+    def create(
+        self, o: dict, session_transaction_id: int = None
+    ) -> str:  # pylint: disable=unused-argument
         """create"""
         _id = self.generate_id(o)
         d = copy.deepcopy(o)
@@ -207,4 +218,9 @@ class DBValkeyConnector(DBHandler):
 
         log.debug("Create {_id} = {d}")
         self._db.set(_id, json.dumps(d))
+
+        self.record_update_in_transaction(
+            session_transaction_id, OperatorType.CREATE, _id, o
+        )
+
         return _id
