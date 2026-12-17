@@ -103,14 +103,22 @@ class BlobFile(File):
         log.debug(f"{self.path_name()} file _set_content_from_filestorage() = {barray}")
 
         if content.filename is not None:
-            self.filename.set(content.filename)
+            self.filename.set_value(content.filename)
 
         c = bytes(barray)
-        self.content.set(c)
-        self.content_type.set(MIME.from_buffer(c))
-        self.modified.set(True)
-        self.file_id.set("_local")
-        self.size.set(len(c))
+        self.content.set_value(c)
+
+        # Set the value and the _old_value to avoid rights_tests
+        mime_type = MIME.from_buffer(c)
+        self.content_type.set_value(mime_type)
+        self.content_type._old_value = mime_type
+
+        self.modified.set_value(True)
+        self.file_id.set_value("_local")
+
+        # Set the value and the _old_value to avoid rights_tests
+        self.size.set_value(len(c))
+        self.size._old_value = len(c)
 
     def copy_file_content(  # pylint: disable=unused-argument
         self, fsrc: str, src: FileConnector, fsdt: str, dst: FileConnector
@@ -140,4 +148,4 @@ class BlobFile(File):
         """
         Try to save the file if possible
         """
-        me.modified = False
+        me.modified.set_value(False)

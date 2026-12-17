@@ -85,10 +85,10 @@ def is_uuid4(_o, value, _old_value) -> bool:
 
 FILE_MODEL = {
     "filename": String(),
-    "file_id": String(constraint=is_uuid4),
-    "content_type": String(),
-    "size": Int(default=0),
-    "modified": Bool(default=False),
+    "file_id": String(constraint=is_uuid4, can_modify=False),
+    "content_type": String(can_modify=False),
+    "size": Int(default=0, can_modify=False),
+    "modified": Bool(default=False, can_modify=False),
 }
 
 
@@ -234,7 +234,7 @@ class File(Dict):
         value,
     ):
         """
-        check if it is a FileStoragez
+        check if it is a FileStorage
         """
         if isinstance(value, FileStorage):
             return True
@@ -273,7 +273,7 @@ class File(Dict):
         :rtype: str
 
         """
-        self.file_id.set(str(uuid.uuid4()))
+        self.file_id.set_value(str(uuid.uuid4()))
 
     def _set_content_from_filestorage(self, content: FileStorage | None) -> None:
         """Set the content of the file from a FileStorage
@@ -285,7 +285,7 @@ class File(Dict):
         """
 
         if content is None:
-            self.set(None)
+            self.set_value(None)
             return
 
         log.debug(f"{self.path_name()} file set_content()")
@@ -306,11 +306,17 @@ class File(Dict):
             chunk = content.read(self._buffers_size)
         content.close()
 
-        self.content_type = content.mimetype
-        self.modified.set(True)
+        # Set the value and the _old_value to avoid rights_tests
+        self.content_type.set_value(content.mimetype)
+        self.content_type._old_value = content.mimetype
+
+        self.modified.set_value(True)
         if content.filename is not None:
-            self.filename.set(content.filename)
-        self.size.set(size_read)
+            self.filename.set_value(content.filename)
+
+        # Set the value and the _old_value to avoid rights_tests
+        self.size.set_value(size_read)
+        self.size._old_value = size_read
 
     def set_content(self, content: str | bytes | FileStorage) -> None:
         """
@@ -377,8 +383,8 @@ class File(Dict):
             if self._storage_connector is not None:
                 self._storage_connector.delete(f_id)
 
-        self.file_id.set(None)
-        self.size.set(0)
+        self.file_id.set_value(None)
+        self.size.set_value(0)
 
     def copy_file_content(
         self, f_id_src: str, src: FileConnector, f_id_dst: str, dst: FileConnector
@@ -445,7 +451,7 @@ class File(Dict):
         )
 
         # set as not modified
-        self.modified.set(False)
+        self.modified.set_value(False)
 
     def save(self) -> None:
         """
@@ -472,7 +478,7 @@ class File(Dict):
         )
 
         # set as not modified
-        self.modified.set(False)
+        self.modified.set_value(False)
 
     def on_before_save(
         self, event_name, root, me, **kwargs

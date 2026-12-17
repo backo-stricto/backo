@@ -49,7 +49,7 @@ wheels = [
 
 [[package]]
 name = "backo"
-version = "0.4.4"
+version = "0.4.5"
 source = { editable = "." }
 dependencies = [
     { name = "deepdiff" },
@@ -105,7 +105,7 @@ requires-dist = [
     { name = "questionary" },
     { name = "redis", specifier = ">=8.1.0" },
     { name = "requests" },
-    { name = "stricto", specifier = ">=0.3.2" },
+    { name = "stricto", specifier = ">=0.3.3" },
 ]
 provides-extras = ["mongo", "postgres", "libmagic"]
 
@@ -1525,11 +1525,11 @@ wheels = [
 
 [[package]]
 name = "stricto"
-version = "0.3.2"
+version = "0.3.3"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/27/92/d67ddc8bfc80d0b6e9de43756c4794d5f7e438cccae5dacd8c9e67dd41a6/stricto-0.3.2.tar.gz", hash = "sha256:7cbe2dc08ea1fd042785eff84b10a7a44f8de503d2ffeb5521eefc4ff0c426d7", size = 65564, upload-time = "2026-11-17T13:51:05.73Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/b2/f3/f383495ff896d9908974ac98283b0ca1906dddd9d97c9529ce79d196dd89/stricto-0.3.3.tar.gz", hash = "sha256:58bfa569cf86c465fbed735a56fd4c9d85dc2670787471ed34a0a19ea101a330", size = 66190, upload-time = "2026-12-17T10:08:10.675Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/37/72/dbbd4b3f73fbef6d6c0fff0b8c27cec5fde0abf59946b138e6214712549e/stricto-0.3.2-py3-none-any.whl", hash = "sha256:d33fd296b917cae0f4ec0707b139e5d19964211a96dea3bf54c17e14a5868499", size = 52036, upload-time = "2026-11-17T13:51:04.645Z" },
+    { url = "https://files.pythonhosted.org/packages/dd/2b/e2977f1041626b3878e9768b4ef17c496363c5208fd7af351c171f67642c/stricto-0.3.3-py3-none-any.whl", hash = "sha256:677e67461944a29915fd4479f5a8921c189efb34a7c1aa74c54939320380e5b6", size = 52665, upload-time = "2026-12-17T10:08:09.733Z" },
 ]
 
 [[package]]
