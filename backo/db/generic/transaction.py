@@ -2,7 +2,7 @@
 The transaction module
 """
 
-# pylint: disable=no-else-raise
+# pylint: disable=no-else-raise, relative-beyond-top-level
 
 from enum import Enum, auto
 from ...log import log_system
