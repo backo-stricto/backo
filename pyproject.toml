@@ -1,6 +1,6 @@
 [project]
 name = "backo"
-version = "0.4.4"
+version = "0.4.5"
 authors = [
   { name="Bertrand Wallrich", email="Bertrand.Wallrich@inria.fr" },
 ]
@@ -23,7 +23,7 @@ dependencies = [
   "puremagic",
   "redis>=8.1.0",
   "python-jsonpath",
-  "stricto>=0.3.2"
+  "stricto>=0.3.3"
 ]
 
 [project.optional-dependencies]

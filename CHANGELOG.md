@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [0.4.5] 2026-12-17
+  
+    * Internal
+      * Moving transactions to DBHandlers
+      * Adding test on rollback
+    * Fix
+      * Fix security issue on file_id (specify a uuid)
+      * Fix transform=` on the File field | Silently replaced by backo's own transform
+      * Fix copy File : Now a .copy() doesn't copy the file on disk. It copy
+      * Fix storage delete missing in delete() for a File
+      * Fix LoopPath caps at 4 children in total #38
+      * Fix name collision between collection name and method name
+    * Doc
+      * Add doc for transactions
+      * Change doc union= to enum=
+      * Add link to website in README
+
 ## [0.4.4] 2026-12-03
   
     * Fix
