@@ -444,7 +444,7 @@ class DBMongoConnector(DBHandler):
         current_session = self._sessions[session_id]
         current_session.start_transaction()
 
-    def commit1(self, session_id: int) -> None:
+    def commit_futur(self, session_id: int) -> None:
         """
         Close a transaction
 
@@ -453,7 +453,7 @@ class DBMongoConnector(DBHandler):
         current_session = self._sessions[session_id]
         current_session.commit_transaction()
 
-    def rollback1(self, session_id: int) -> None:
+    def rollback_futur(self, session_id: int) -> None:
         """
         rollback a transaction
 
@@ -503,9 +503,10 @@ class DBMongoConnector(DBHandler):
     def delete_by_id(self, _id: str, session_transaction_id: int = None) -> None:
         """delete"""
 
-        current_session = (
-            self._sessions[session_transaction_id] if session_transaction_id else None
-        )
+        current_session = None
+        # (
+        #     self._sessions[session_transaction_id] if session_transaction_id else None
+        # )
 
         try:
             result = self._collection.delete_one(
@@ -533,9 +534,10 @@ class DBMongoConnector(DBHandler):
         # Do all transformations on the object
         self._transform_on_save(copied_object)
 
-        current_session = (
-            self._sessions[session_transaction_id] if session_transaction_id else None
-        )
+        current_session = None
+        # (
+        #     self._sessions[session_transaction_id] if session_transaction_id else None
+        # )
 
         try:
             self._collection.find_one_and_replace(
@@ -562,8 +564,11 @@ class DBMongoConnector(DBHandler):
         # Do all transformations on the object
         self._transform_on_create(copied_object)
 
-        # current_session = self._sessions[session_transaction_id] if session_transaction_id else None
         current_session = None
+        # (
+        #     self._sessions[session_transaction_id] if session_transaction_id else None
+        # )
+
         try:
             result = self._collection.insert_one(copied_object, session=current_session)
         except Exception as e:
